@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mercadito Doña Loly - Catálogo Rápido</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  body { background-color: #faf7f2; color: #2b2118; padding-bottom: 110px; }
+  header {
+    background-color: #8b261d;
+    color: #ffffff;
+    padding: 18px 16px;
+    text-align: center;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+  }
+  header h1 { font-size: 1.4rem; letter-spacing: 0.5px; color: #ffffff; }
+  header p { font-size: 0.85rem; margin-top: 4px; color: #fff4ec; }
+  .container { max-width: 600px; margin: 0 auto; padding: 14px; }
+  .section-title {
+    font-size: 1rem;
+    font-weight: 700;
+    color: #8b261d;
+    margin: 16px 0 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    border-bottom: 2px solid #e6dfd5;
+    padding-bottom: 4px;
+  }
+  .item {
+    background-color: #ffffff;
+    border: 1px solid #e6dfd5;
+    border-radius: 10px;
+    padding: 12px 14px;
+    margin-bottom: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+  }
+  .item-info { flex: 1; }
+  .item-name { font-weight: 700; font-size: 1rem; margin-bottom: 3px; color: #2b2118; }
+  .item-unit { font-size: 0.82rem; color: #6e6257; }
+  .item-price { font-weight: 800; color: #8b261d; font-size: 1.05rem; margin-top: 4px; }
+  .controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background-color: #f3ede4;
+    padding: 4px 8px;
+    border-radius: 8px;
+  }
+  .btn-qty {
+    width: 34px;
+    height: 34px;
+    border: none;
+    border-radius: 6px;
+    background-color: #8b261d;
+    color: #ffffff;
+    font-size: 1.25rem;
+    font-weight: bold;
+    cursor: pointer;
+  }
+  .qty-val { min-width: 24px; text-align: center; font-weight: 700; font-size: 1.05rem; color: #2b2118; }
+  .notes-box {
+    background-color: #ffffff;
+    border: 1px solid #e6dfd5;
+    border-radius: 10px;
+    padding: 12px;
+    margin-top: 16px;
+  }
+  .notes-box label { display: block; font-size: 0.88rem; font-weight: 600; margin-bottom: 6px; color: #2b2118; }
+  .notes-box input {
+    width: 100%;
+    padding: 10px;
+    border: 1px solid #ccc4b8;
+    border-radius: 8px;
+    font-size: 0.95rem;
+    background-color: #ffffff;
+    color: #2b2118;
+  }
+  .cart-bar {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background-color: #ffffff;
+    border-top: 1px solid #e6dfd5;
+    padding: 12px 16px;
+    box-shadow: 0 -3px 12px rgba(0,0,0,0.1);
+    z-index: 20;
+  }
+  .cart-inner {
+    max-width: 600px;
+    margin: 0 auto;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+  }
+  .total-box span { display: block; font-size: 0.78rem; color: #6e6257; }
+  .total-box strong { font-size: 1.2rem; color: #2b2118; }
+  .btn-wa {
+    background-color: #25d366;
+    color: #ffffff;
+    border: none;
+    border-radius: 10px;
+    padding: 12px 18px;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .btn-wa:disabled { background-color: #b5c4ba; cursor: not-allowed; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Mercadito Doña Loly</h1>
+  <p>Toca + para armar tu pedido y enviarlo directo por WhatsApp</p>
+</header>
+
+<div class="container">
+  <div class="section-title">Cárnicos y Embutidos</div>
+  <div id="list-carnicos"></div>
+
+  <div class="section-title">Despensa y Básicos</div>
+  <div id="list-despensa"></div>
+
+  <div class="section-title">Hogar y Limpieza</div>
+  <div id="list-hogar"></div>
+
+  <div class="notes-box">
+    <label for="cliente-nota">Dirección o nota para el pedido (opcional):</label>
+    <input type="text" id="cliente-nota" placeholder="Ej: Calle 5ta #123 / Paso a recoger a las 4pm">
+  </div>
+</div>
+
+<div class="cart-bar">
+  <div class="cart-inner">
+    <div class="total-box">
+      <span>Total estimado</span>
+      <strong id="total-cup">0 CUP</strong>
+    </div>
+    <button type="button" class="btn-wa" id="btn-enviar" onclick="enviarWhatsApp()" disabled>
+      Pedir por WhatsApp
+    </button>
+  </div>
+</div>
+
+<script>
+const TELEFONO_WHATSAPP = "5352783094";
+
+const PRODUCTOS = [
+  { id: 1, cat: "carnicos", nombre: "Jamón Embuchado", unidad: "1 libra", precio: 2100 },
+  { id: 2, cat: "carnicos", nombre: "Pollo (Drumsticks House of Raeford)", unidad: "Paquete 10 lb", precio: 9500 },
+  { id: 3, cat: "carnicos", nombre: "Lomo de Cerdo", unidad: "1 libra", precio: 2400 },
+  { id: 4, cat: "carnicos", nombre: "Salchicha de Pollo Confidence", unidad: "Paquete 340 g", precio: 1400 },
+  { id: 5, cat: "despensa", nombre: "Pasta de Tomate Naya (28/30)", unidad: "1 lata", precio: 1350 },
+  { id: 6, cat: "despensa", nombre: "Arroz El Rey del Arroz", unidad: "Paquete 1 kg", precio: 1200 },
+  { id: 7, cat: "despensa", nombre: "Azúcar Cristal Sublime", unidad: "Paquete 1 kg", precio: 1400 },
+  { id: 8, cat: "despensa", nombre: "Café Criollo", unidad: "1 libra", precio: 900 },
+  { id: 9, cat: "despensa", nombre: "Sal Marina Yodada Golden Selection", unidad: "Paquete 400 g", precio: 580 },
+  { id: 10, cat: "despensa", nombre: "Lámen Vitarella Sabor Carne", unidad: "1 paquete", precio: 350 },
+  { id: 11, cat: "despensa", nombre: "Lámen Vitarella Sabor Galinha", unidad: "1 paquete", precio: 350 },
+  { id: 12, cat: "despensa", nombre: "Vino Seco Don Roy", unidad: "Botella 1000 ml", precio: 400 },
+  { id: 13, cat: "despensa", nombre: "Sazón Tropical Koria", unidad: "Sobre 6 g", precio: 80 },
+  { id: 14, cat: "despensa", nombre: "Vinagre Claro Don Roy", unidad: "1 botella", precio: 400 },
+  { id: 15, cat: "despensa", nombre: "Sazón Koria Sabroso Pollo con Tomate", unidad: "Sobre 6 g", precio: 80 },
+  { id: 16, cat: "despensa", nombre: "Sazón Tropical Koria Culantro y Achiote", unidad: "Sobre 6 g", precio: 80 },
+  { id: 17, cat: "despensa", nombre: "Deli Crackers Delizola (Taco 7 paquetes)", unidad: "Taco 7 paquetes (595 g)", precio: 2450 },
+  { id: 18, cat: "despensa", nombre: "Deli Crackers Delizola (Paquetico suelto)", unidad: "1 paquetico", precio: 350 },
+  { id: 19, cat: "hogar", nombre: "Detergente Multiusos", unidad: "1 bolsa", precio: 750 }
+];
+
+const carrito = {};
+
+function render() {
+  const cCarnicos = document.getElementById("list-carnicos");
+  const cDespensa = document.getElementById("list-despensa");
+  const cHogar = document.getElementById("list-hogar");
+  cCarnicos.innerHTML = "";
+  cDespensa.innerHTML = "";
+  cHogar.innerHTML = "";
+
+  for (let i = 0; i < PRODUCTOS.length; i++) {
+    const p = PRODUCTOS[i];
+    const qty = carrito[p.id] || 0;
+    const card = document.createElement("div");
+    card.className = "item";
+    card.innerHTML =
+      '<div class="item-info">' +
+        '<div class="item-name">' + p.nombre + '</div>' +
+        '<div class="item-unit">' + p.unidad + '</div>' +
+        '<div class="item-price">' + p.precio.toLocaleString("es-ES") + ' CUP</div>' +
+      '</div>' +
+      '<div class="controls">' +
+        '<button type="button" class="btn-qty" onclick="cambiarQty(' + p.id + ', -1)">-</button>' +
+        '<span class="qty-val">' + qty + '</span>' +
+        '<button type="button" class="btn-qty" onclick="cambiarQty(' + p.id + ', 1)">+</button>' +
+      '</div>';
+
+    if (p.cat === "carnicos") cCarnicos.appendChild(card);
+    else if (p.cat === "hogar") cHogar.appendChild(card);
+    else cDespensa.appendChild(card);
+  }
+
+  actualizarTotal();
+}
+
+function cambiarQty(id, delta) {
+  const actual = carrito[id] || 0;
+  const nuevo = Math.max(0, actual + delta);
+  if (nuevo === 0) delete carrito[id];
+  else carrito[id] = nuevo;
+  render();
+}
+
+function actualizarTotal() {
+  let total = 0;
+  let itemsCount = 0;
+  for (let i = 0; i < PRODUCTOS.length; i++) {
+    const p = PRODUCTOS[i];
+    const qty = carrito[p.id] || 0;
+    if (qty > 0) {
+      total += p.precio * qty;
+      itemsCount += qty;
+    }
+  }
+  document.getElementById("total-cup").textContent = total.toLocaleString("es-ES") + " CUP";
+  document.getElementById("btn-enviar").disabled = itemsCount === 0;
+}
+
+function enviarWhatsApp() {
+  const lineas = ["Hola *Mercadito Doña Loly*, quiero hacer este pedido:"];
+  let total = 0;
+
+  for (let i = 0; i < PRODUCTOS.length; i++) {
+    const p = PRODUCTOS[i];
+    const qty = carrito[p.id] || 0;
+    if (qty > 0) {
+      const sub = p.precio * qty;
+      total += sub;
+      lineas.push("• " + qty + "x " + p.nombre + " (" + p.unidad + ") = " + sub.toLocaleString("es-ES") + " CUP");
+    }
+  }
+
+  lineas.push("");
+  lineas.push("*Total estimado:* " + total.toLocaleString("es-ES") + " CUP");
+
+  const nota = document.getElementById("cliente-nota").value.trim();
+  if (nota) {
+    lineas.push("*Nota / Dirección:* " + nota);
+  }
+
+  const texto = encodeURIComponent(lineas.join("
+"));
+  window.open("https://wa.me/" + TELEFONO_WHATSAPP + "?text=" + texto, "_blank");
+}
+
+render();
+</script>
+</body>
+</html>
